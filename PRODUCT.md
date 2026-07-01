@@ -1,8 +1,8 @@
 # LearningOS — 产品规格说明书
 
-> **文档状态**: v1.0 · 定稿  
+> **文档状态**: v1.1 · 更新  
 > **负责人**: Principal Engineer  
-> **最后更新**: 2026-07-01
+> **最后更新**: 2026-07-02
 
 ---
 
@@ -145,26 +145,24 @@ MVP is complete when:
 
 ---
 
-## Current Codebase Status (v1.0 → v1.1)
-
-The current codebase has been partially migrated toward this spec:
+## Current Codebase Status (v1.1)
 
 | Feature | Status |
 |---------|--------|
-| Skill selection by domain | ✅ Done (8 skills, 4 domains) |
-| Skill Tree (atomic list per skill) | ✅ Done (32 Atomic Skills) |
-| Daily practice session generation | ✅ Done |
+| Skill selection by domain (8 skills, 4 domains) | ✅ Done |
+| Skill Tree (32 Atomic Skills) | ✅ Done |
+| Daily single-skill practice generation | ✅ Done |
 | Reflection + mood/difficulty logging | ✅ Done |
 | Mastery tracking (0–100) | ✅ Done |
 | Level + XP system | ✅ Done |
 | Achievement badges | ✅ Done |
 | Error boundary | ✅ Done |
-| **One Atomic Skill per day** | ❌ Currently sends 4 — needs redesign |
-| **AI Coach feedback** | ❌ Not started — placeholder |
-| **User login/auth** | ❌ Not started |
+| **User login/auth** (email + Session table) | ✅ Done |
+| **One Atomic Skill per day** | ✅ Done |
+| **Skill data seed to sql.js** | ✅ Done |
+| **Skills page reads from DB** (`GET /api/skills`) | ✅ Done |
+| **AI Coach feedback** | ❌ Not started |
 | **Voice input** | ❌ Not started |
-
-**Key gap identified**: The current implementation sends 4 Atomic Skills per day (legacy from the old Task model). The spec demands **one** per day. This is the next priority.
 
 ---
 
@@ -176,18 +174,31 @@ The current codebase has been partially migrated toward this spec:
 | Language | TypeScript 5 |
 | Styling | Tailwind CSS 4 |
 | Runtime | React 19.2.4 |
-| State | localStorage (→ IndexedDB in v2.0) |
+| Database | sql.js (SQLite, dev.db) |
+| Auth | httpOnly cookie + Session table |
 | AI | Placeholder — API slot ready for LLM integration |
 
 ### Route Map
 
 ```
 /           → Home (current skill overview)
-/skills     → Skill selector & tree
+/login      → Email login
+/register   → New user registration
+/skills     → Skill selector & tree (reads from DB via API)
 /tasks      → Daily practice session
 /submit     → Reflection submission
 /growth     → Mastery tracking & achievements
 /training   → Redirect helper
+
+API:
+/api/auth          → POST (register / login / logout)
+/api/auth/me       → GET (session validation)
+/api/skills        → GET (list with atomics + proficiency), POST (create)
+/api/skills/:id    → GET (detail with atomic proficiency)
+/api/progress      → GET (all mastery records)
+/api/practices/today  → GET (daily practice)
+/api/practices/submit → POST (submit reflection + update mastery)
+/api/user/state    → GET/POST (active skill, level, streak)
 ```
 
 ---
@@ -247,3 +258,4 @@ LearningOS IS:
 | v0.1 | 2026-07-01 | Initial draft — legacy Task model |
 | v0.2 | 2026-07-01 | Atomic Skill model migration spec |
 | v1.0 | 2026-07-01 | Final spec — One Skill Per Day, AI Coach, clear Non-Goals |
+| v1.1 | 2026-07-02 | Auth + DB seed + Skills page migrated to API |

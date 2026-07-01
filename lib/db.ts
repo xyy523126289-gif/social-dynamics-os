@@ -1,6 +1,7 @@
 import initSqlJs, { Database as SqlJsDatabase } from "sql.js";
 import fs from "node:fs";
 import path from "node:path";
+import { getBuiltinSkills, getAtomicSkills } from "@/lib/store";
 
 const DB_PATH = path.join(process.cwd(), "dev.db");
 
@@ -37,6 +38,42 @@ export function closeDb(): void {
   _db = null;
 }
 
+function seedBuiltinSkills(db: SqlJsDatabase): void {
+  // Check if Skill table already has data
+  const count = db.prepare("SELECT COUNT(*) as count FROM Skill");
+  count.step();
+  const row = count.getAsObject() as { count: number };
+  count.free();
+
+  if (row.count > 0) {
+    return; // Already seeded — skip
+  }
+
+  // Seed skills (userId = "system" for built-in, no parent)
+  const skills = getBuiltinSkills();
+  for (const skill of skills) {
+    db.run(
+      "INSERT INTO Skill (id, name, description, category, icon, parentId, userId, createdAt) VALUES (?, ?, ?, ?, ?, NULL, 'system', datetime('now'))",
+      [skill.id, skill.name, skill.description, skill.category, skill.icon]
+    );
+  }
+
+  // Seed atomic skills
+  // Static data fields: name → DB title, description → DB objective
+  for (const skill of skills) {
+    const atomics = getAtomicSkills(skill.id);
+    for (const a of atomics) {
+      db.run(
+        `INSERT INTO AtomicSkill (id, title, objective, skillId, difficulty, "order", mastery, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'))`,
+        [a.id, a.name, a.description, a.skillId, a.difficulty, a.order]
+      );
+    }
+  }
+
+  saveDb();
+}
+
 export async function initDb(): Promise<void> {
   const db = await getDb();
 
@@ -53,6 +90,8 @@ export async function initDb(): Promise<void> {
       name TEXT NOT NULL,
       description TEXT,
       parentId TEXT,
+      category TEXT,
+      icon TEXT,
       userId TEXT NOT NULL,
       createdAt TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -116,6 +155,9 @@ export async function initDb(): Promise<void> {
       reminderTime TEXT NOT NULL DEFAULT '09:00'
     );
   `);
+
+  // Seed built-in skills if database is fresh
+  seedBuiltinSkills(db);
 
   saveDb();
 }

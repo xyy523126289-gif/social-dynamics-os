@@ -3,14 +3,30 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  getBuiltinSkills,
-  getAtomicSkills,
-  getSkillProficiencySummary,
   getCategoryLabel,
   getActiveSkillId,
   setActiveSkillId,
   type SkillCategory,
 } from "@/lib/store";
+
+interface AtomicSkillDTO {
+  id: string;
+  name: string;
+  description: string;
+  order: number;
+  difficulty: number;
+}
+
+interface SkillDTO {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  categoryLabel: string;
+  icon: string;
+  proficiency: number;
+  atomicSkills: AtomicSkillDTO[];
+}
 
 const CATEGORIES: SkillCategory[] = ["social", "career", "learning", "health"];
 const CATEGORY_ICONS: Record<SkillCategory, string> = {
@@ -19,7 +35,7 @@ const CATEGORY_ICONS: Record<SkillCategory, string> = {
 
 export default function SkillsPage() {
   const router = useRouter();
-  const [skills] = useState(() => getBuiltinSkills());
+  const [skills, setSkills] = useState<SkillDTO[]>([]);
   const [activeCategory, setActiveCategory] = useState<SkillCategory | null>(null);
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
   const [activeSkillId, setLocalActive] = useState<string | null>(null);
@@ -28,16 +44,22 @@ export default function SkillsPage() {
 
   useEffect(() => {
     setMounted(true);
-    getActiveSkillId().then((id) => {
-      setLocalActive(id);
+
+    Promise.all([
+      fetch("/api/skills").then((res) => res.json()),
+      getActiveSkillId(),
+    ]).then(([skillsData, activeId]) => {
+      if (skillsData.skills) {
+        setSkills(skillsData.skills);
+        const map: Record<string, number> = {};
+        for (const s of skillsData.skills as SkillDTO[]) {
+          map[s.id] = s.proficiency;
+        }
+        setProficiencyMap(map);
+      }
+      setLocalActive(activeId);
     });
-    // Load proficiency summaries for all skills
-    for (const skill of skills) {
-      getSkillProficiencySummary(skill.id).then((s) => {
-        setProficiencyMap((prev) => ({ ...prev, [skill.id]: s.average }));
-      });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!mounted) return null;
 
@@ -56,7 +78,7 @@ export default function SkillsPage() {
     : skills;
 
   const selectedSkill = selectedSkillId ? skills.find((s) => s.id === selectedSkillId) : null;
-  const selectedAtomics = selectedSkillId ? getAtomicSkills(selectedSkillId) : [];
+  const selectedAtomics = selectedSkill?.atomicSkills || [];
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">

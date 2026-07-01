@@ -23,12 +23,12 @@ Build a minimal working system where:
 ---
 
 # Current Sprint
-Sprint 1
+Sprint 2
 
 ---
 
 # Current Task
-TASK-004
+TASK-005
 
 ---
 
@@ -36,16 +36,19 @@ TASK-004
 - TASK-001: Project Initialization (Next.js + TypeScript + TailwindCSS)
 - TASK-002: Database Design (Prisma schema + SQLite via sql.js + lib/db.ts)
 - TASK-003: User Authentication (login/register/logout, Session table, httpOnly cookie)
+- TASK-004A: Skill Seed (built-in skills + atomic skills auto-seeded on init)
+- TASK-004B: Skills API to Database (GET /api/skills queries sql.js instead of constants)
+- TASK-004C: Skills Page to API (pages reads from GET /api/skills, no more store.ts constants)
 
 ---
 
 # Active Module
-Authentication — completed. User can register, login, logout, and session persists across refreshes.
+Skill Data Layer — completed. All skill data now flows through API → sql.js database.
 
 ---
 
 # Status
-Authentication completed.
+TASK-004 series complete. Skills data layer migrated from constants to database.
 
 ---
 
@@ -62,7 +65,6 @@ When working on this project:
 ---
 
 # Known Issues
-- `prisma db push` requires `--url "file:./dev.db"` flag because prisma.config.ts doesn't pass DATABASE_URL correctly to the engine
 - Prisma schema and sql.js DDL dual maintenance — single source of truth needed
 - `submit/route.ts` executes multiple db.run() without transactions — risk of data inconsistency
 - `tasks/page.tsx` has duplicated logic between `loadSession()` and `handleRegenerate()`
@@ -74,7 +76,7 @@ When working on this project:
 - Next.js 16.2.9 (App Router)
 - TypeScript 5
 - TailwindCSS 4
-- Prisma 7.8.0 (schema management only)
+- Prisma 7.8.0 (schema management only, not used at runtime)
 - sql.js (runtime database)
 - SQLite (dev.db)
 - OpenAI API (later phase)
