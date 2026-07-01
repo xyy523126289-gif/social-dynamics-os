@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+
+  skills         Skill[]
+  sessions       PracticeSession[]
+  reflections    Reflection[]
+  masteryRecords Mastery[]
+}
+
+model Skill {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  parentId String?
+  parent   Skill?  @relation("SkillTree", fields: [parentId], references: [id])
+  children Skill[] @relation("SkillTree")
+
+  atomicSkills AtomicSkill[]
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model AtomicSkill {
+  id        String @id @default(cuid())
+  title     String
+  objective String
+
+  skillId String
+  skill   Skill  @relation(fields: [skillId], references: [id])
+
+  difficulty Int @default(1)
+  order      Int
+
+  sessions       PracticeSession[]
+  masteryRecords Mastery[]
+
+  mastery   Float    @default(0)
+  createdAt DateTime @default(now())
+}
+
+model PracticeSession {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  atomicSkillId String
+  atomicSkill   AtomicSkill @relation(fields: [atomicSkillId], references: [id])
+
+  status     String // success | fail | partial
+  notes      String?
+  aiFeedback String?
+  duration   Int?
+
+  reflections Reflection[]
+  createdAt   DateTime     @default(now())
+}
+
+model Reflection {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  content String
+
+  sessionId String?
+  session   PracticeSession? @relation(fields: [sessionId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+}
+
+model Mastery {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  atomicSkillId String
+  atomicSkill   AtomicSkill @relation(fields: [atomicSkillId], references: [id])
+
+  level       Float    @default(0)
+  lastUpdated DateTime @updatedAt
+
+  @@unique([userId, atomicSkillId])
+}
